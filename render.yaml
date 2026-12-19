@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: sprachlern-server
+    runtime: node
+    rootDir: server
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: APP_TOKEN
+        generateValue: true
+      - key: CLAUDE_MODEL
+        value: claude-opus-5-5
+      - key: DAILY_LIMIT
+        value: "300"
+
+  - type: web
+    name: sprachlern-app
+    runtime: static
+    rootDir: app
+    buildCommand: npm ci && npx expo export --platform web
+    staticPublishPath: dist
+    envVars:
+      # Adresse des Servers oben, z. B. https://sprachlern-server.onrender.com
+      - key: EXPO_PUBLIC_API_URL
+        sync: false
