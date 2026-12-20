@@ -35,6 +35,8 @@ npm run web
 
 Im Browser öffnet sich die App. Beim ersten Start unter Einstellungen die Server-Adresse (`http://localhost:3000`) und dein `APP_TOKEN` eintragen.
 
+**Vorschau ohne Server:** `EXPO_PUBLIC_DEMO=1 npm run web` startet die App mit vorgefertigten Tutor-Antworten.
+
 ## Veröffentlichen auf Render
 
 1. Auf [render.com](https://render.com) „New → Blueprint“ wählen und dieses Repository verbinden. Render legt zwei Dienste an: `sprachlern-server` und `sprachlern-app`.

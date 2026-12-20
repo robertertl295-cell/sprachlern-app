@@ -1,3 +1,4 @@
+import { askDemoTutor, DEMO } from "./demo";
 import type { ChatMessage, Settings } from "./storage";
 
 /**
@@ -9,6 +10,7 @@ export async function askTutor(
   messages: ChatMessage[],
   onText: (textSoFar: string) => void,
 ): Promise<string> {
+  if (DEMO) return askDemoTutor(messages, onText);
   const response = await fetch(`${settings.apiUrl.replace(/\/$/, "")}/api/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-app-token": settings.appToken },

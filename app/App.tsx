@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { askTutor, extractLernstand } from "./src/api";
+import { DEMO } from "./src/demo";
 import { canSpeak, speakFrench } from "./src/speech";
 import type { ScrollViewInstance } from "react-native";
 import { type ChatMessage, type Settings, storage } from "./src/storage";
@@ -47,7 +48,7 @@ export default function App() {
       setSettings(s);
       setMessages(m);
       setLernstand(l);
-      setShowSettings(!s.appToken);
+      setShowSettings(!DEMO && !s.appToken);
       setReady(true);
     })();
   }, []);
@@ -123,6 +124,9 @@ export default function App() {
           <SmallButton label="⚙︎" onPress={() => setShowSettings(true)} disabled={busy} />
         </View>
       </View>
+      {DEMO && (
+        <Text style={styles.demo}>Vorschau: Der Tutor antwortet hier mit vorgefertigten Beispielen.</Text>
+      )}
 
       <KeyboardAvoidingView
         style={styles.flex}
@@ -183,7 +187,7 @@ function Bubble({ message }: { message: ChatMessage }) {
         {message.content}
       </Text>
       {!mine && canSpeak && message.content.length > 1 && (
-        <Pressable onPress={() => speakFrench(message.content)} hitSlop={8}>
+        <Pressable role="button" onPress={() => speakFrench(message.content)} hitSlop={8}>
           <Text style={styles.speak}>🔊 Vorlesen</Text>
         </Pressable>
       )}
@@ -202,6 +206,8 @@ function SmallButton({
 }) {
   return (
     <Pressable
+      role="button"
+      accessibilityLabel={label === "⚙︎" ? "Einstellungen" : label}
       onPress={onPress}
       disabled={disabled}
       style={[styles.button, disabled && styles.buttonDisabled]}
@@ -277,6 +283,14 @@ const styles = StyleSheet.create({
   theirs: { alignSelf: "flex-start", backgroundColor: "#fff", borderWidth: 1, borderColor: "#e2e8f0" },
   bubbleText: { fontSize: 16, lineHeight: 23, color: "#0f172a" },
   speak: { marginTop: 8, fontSize: 13, color: blue },
+  demo: {
+    backgroundColor: "#fef3c7",
+    color: "#78350f",
+    fontSize: 13,
+    textAlign: "center",
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
   error: { color: "#b91c1c", textAlign: "center" },
   inputRow: {
     flexDirection: "row",

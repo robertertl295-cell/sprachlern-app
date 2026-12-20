@@ -11,9 +11,9 @@ const KEYS = {
 } as const;
 
 async function load<T>(key: string, fallback: T): Promise<T> {
-  const raw = await AsyncStorage.getItem(key);
-  if (!raw) return fallback;
   try {
+    const raw = await AsyncStorage.getItem(key);
+    if (!raw) return fallback;
     return JSON.parse(raw) as T;
   } catch {
     return fallback;
@@ -21,7 +21,11 @@ async function load<T>(key: string, fallback: T): Promise<T> {
 }
 
 async function save(key: string, value: unknown): Promise<void> {
-  await AsyncStorage.setItem(key, JSON.stringify(value));
+  try {
+    await AsyncStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Speicher nicht verfügbar (z. B. in einer eingebetteten Vorschau): Daten gelten nur für diese Sitzung.
+  }
 }
 
 export const storage = {
