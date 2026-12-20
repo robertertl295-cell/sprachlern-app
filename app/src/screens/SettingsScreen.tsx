@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { DEMO } from "../demo";
+import { canSpeak, hasFrenchVoice, speakFrench } from "../speech";
 import type { Settings } from "../storage";
 import { colors } from "../theme";
 import { Button, Header } from "../ui";
@@ -9,6 +10,19 @@ export function SettingsScreen({ initial, onSave }: { initial: Settings; onSave:
   const [apiUrl, setApiUrl] = useState(initial.apiUrl);
   const [appToken, setAppToken] = useState(initial.appToken);
   const [saved, setSaved] = useState(false);
+  const [french, setFrench] = useState(hasFrenchVoice);
+
+  // Stimmen laden im Browser verzögert: nach dem Laden noch einmal nachsehen.
+  useEffect(() => {
+    if (!canSpeak) return;
+    const update = () => setFrench(hasFrenchVoice());
+    window.speechSynthesis.addEventListener?.("voiceschanged", update);
+    const timer = setTimeout(update, 1200);
+    return () => {
+      window.speechSynthesis.removeEventListener?.("voiceschanged", update);
+      clearTimeout(timer);
+    };
+  }, []);
   return (
     <View style={styles.flex}>
       <Header title="Einstellungen" subtitle="Verbindung zum Server" />
@@ -55,6 +69,17 @@ export function SettingsScreen({ initial, onSave }: { initial: Settings; onSave:
             style={{ marginTop: 8 }}
           />
         </View>
+        {canSpeak && (
+          <View style={styles.card}>
+            <Text style={styles.label}>Französische Stimme</Text>
+            <Text style={styles.muted}>
+              {french
+                ? "Die App liest mit einer französischen Stimme deines Geräts vor."
+                : "Auf diesem Gerät wurde keine französische Stimme gefunden. Mac: Systemeinstellungen › Bedienungshilfen › Gesprochene Inhalte › Systemstimme › Stimmen verwalten › Französisch (z. B. Thomas oder Amélie) laden. iPhone/iPad: Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Französisch. Danach die App neu laden."}
+            </Text>
+            <Button label="Stimme testen" variant="secondary" onPress={() => speakFrench("Bonjour ! Je suis ton tuteur de français.")} />
+          </View>
+        )}
         <View style={styles.card}>
           <Text style={styles.label}>Tägliche Lernerinnerung</Text>
           <Text style={styles.muted}>Kommt als Nächstes: eine Erinnerung pro Tag um 13:00 Uhr.</Text>
