@@ -1,4 +1,5 @@
-import { askDemoTutor, DEMO } from "./demo";
+import { askDemoTutor, DEMO, demoCloze, demoEntry } from "./demo";
+import type { Cloze, DictionaryEntry } from "./types";
 import type { ChatMessage, Settings } from "./storage";
 
 /**
@@ -54,4 +55,30 @@ export function extractLernstand(text: string): string | null {
   if (fenced) return fenced[1].trim();
   const plain = text.match(/(LERNSTAND[\s\S]*)$/);
   return plain ? plain[1].trim() : null;
+}
+
+async function postJson<T>(settings: Settings, path: string, body: unknown): Promise<T> {
+  const response = await fetch(`${settings.apiUrl.replace(/\/$/, "")}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-app-token": settings.appToken },
+    body: JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(data?.error ?? `Fehler ${response.status}`);
+  return data as T;
+}
+
+/** Lässt den Tutor einen Lückentext passend zu Thema und Lernstand erstellen. */
+export function fetchCloze(
+  settings: Settings,
+  request: { topic?: string; focus?: string; lernstand?: string | null },
+): Promise<Cloze> {
+  if (DEMO) return demoCloze();
+  return postJson<Cloze>(settings, "/api/exercise/cloze", request);
+}
+
+/** Schlägt ein deutsches oder französisches Wort nach. */
+export function lookUpWord(settings: Settings, word: string): Promise<DictionaryEntry> {
+  if (DEMO) return demoEntry(word);
+  return postJson<DictionaryEntry>(settings, "/api/dictionary", { word });
 }

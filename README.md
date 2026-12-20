@@ -8,6 +8,15 @@ server/   Node-Server (TypeScript, Express), spricht als einziger mit der Claude
 render.yaml  Blueprint, um beides auf Render zu veröffentlichen
 ```
 
+## Aufbau der App
+
+Unten gibt es eine Menüleiste mit vier Bereichen:
+
+- **Start**: Kacheln mit Aktivitäten. Der Tutor oben für freies Gespräch, darunter Übungen, die Claude auf deinen Lernstand zuschneidet (Lückentext ist fertig; Dialog lesen, Hörverstehen und Bild beschreiben folgen).
+- **Tutor**: Gespräch mit Korrektur und Lernstand.
+- **Wörterbuch**: nach Themenblöcken geordnet. Nachschlagen (Wörterbuch mit Geschlecht, Aussprache, Beispielen, Wortfamilie, „Zu Wortkarten“ und „Frag den Tutor“; Redewendungen; falsche Freunde), Verben (Konjugieren üben, unregelmäßige Verben), Wortschatz (Wortkarten mit Wiederholung im Abstand), Alltag (Zahlen, Uhrzeit) und Grammatik-Spickzettel.
+- **Einstellungen**: Server-Adresse und App-Schlüssel.
+
 Der API-Schlüssel liegt nur auf dem Server. Die App schickt den Chatverlauf an den Server, der Server ruft Claude auf und streamt die Antwort zurück. Ein `APP_TOKEN` sorgt dafür, dass nur deine App den Server benutzen kann, und `DAILY_LIMIT` begrenzt die Anfragen pro Tag.
 
 ## Lokal starten
@@ -54,4 +63,6 @@ Standard ist `claude-opus-5-5`. Über die Umgebungsvariable `CLAUDE_MODEL` läss
 
 - Lernerinnerung einmal täglich um 13:00 Uhr per Web Push
 - Lehrplan des Einstiegsblocks als feste Tagesbausteine
-- Wiederholung mit Spaced Repetition und Fortschrittsanzeige
+- Themenwortschatz mit Bildern, Datum und Geld, Aussprache aufnehmen
+- Weitere Übungen: Dialog lesen, Hörverstehen, Bild beschreiben
+- Navigation auf Expo Router umstellen

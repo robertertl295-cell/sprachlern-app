@@ -3,7 +3,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Anthropic from "@anthropic-ai/sdk";
 import cors from "cors";
-import express from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
+import { lookUp } from "./dictionary.js";
+import { createCloze } from "./exercise.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const TUTOR_PROMPT = readFileSync(path.join(here, "..", "prompts", "tutor.md"), "utf8");
@@ -54,19 +56,69 @@ app.get("/health", (_req, res) => {
   res.json({ ok: true, model: MODEL });
 });
 
-// Nimmt den bisherigen Chat entgegen und streamt die Antwort des Tutors als reinen Text zurück.
-app.post("/api/chat", async (req, res) => {
+// Prüft App-Schlüssel und Tageslimit für alle /api-Anfragen.
+function guard(req: Request, res: Response, next: NextFunction) {
   if (APP_TOKEN && req.get("x-app-token") !== APP_TOKEN) {
     res.status(401).json({ error: "Falscher oder fehlender App-Schlüssel." });
     return;
   }
+  if (!withinDailyLimit()) {
+    res.status(429).json({ error: "Tageslimit erreicht. Morgen geht es weiter." });
+    return;
+  }
+  next();
+}
+app.use("/api", guard);
+
+function errorMessage(error: unknown): string {
+  return error instanceof Anthropic.RateLimitError
+    ? "Claude ist gerade ausgelastet. Versuch es gleich noch einmal."
+    : error instanceof Anthropic.AuthenticationError
+      ? "Der API-Schlüssel auf dem Server ist ungültig."
+      : error instanceof Anthropic.APIError
+        ? `Fehler von der Claude API (${error.status ?? "?"}).`
+        : error instanceof Error
+          ? error.message
+          : "Unbekannter Fehler auf dem Server.";
+}
+
+// Erstellt einen Lückentext passend zu Thema und Lernstand.
+app.post("/api/exercise/cloze", async (req, res) => {
+  const { topic, focus, lernstand } = req.body ?? {};
+  const asText = (v: unknown) => (typeof v === "string" ? v.slice(0, 2000) : undefined);
+  try {
+    const cloze = await createCloze(client, MODEL, TUTOR_PROMPT, {
+      topic: asText(topic),
+      focus: asText(focus),
+      lernstand: asText(lernstand) ?? null,
+    });
+    res.json(cloze);
+  } catch (error) {
+    console.error(error);
+    res.status(502).json({ error: errorMessage(error) });
+  }
+});
+
+// Schlägt ein deutsches oder französisches Wort nach.
+app.post("/api/dictionary", async (req, res) => {
+  const word = typeof req.body?.word === "string" ? req.body.word.trim().slice(0, 80) : "";
+  if (!word) {
+    res.status(400).json({ error: "Bitte ein Wort eingeben." });
+    return;
+  }
+  try {
+    res.json(await lookUp(client, MODEL, word));
+  } catch (error) {
+    console.error(error);
+    res.status(502).json({ error: errorMessage(error) });
+  }
+});
+
+// Nimmt den bisherigen Chat entgegen und streamt die Antwort des Tutors als reinen Text zurück.
+app.post("/api/chat", async (req, res) => {
   const messages = req.body?.messages;
   if (!isChatMessages(messages)) {
     res.status(400).json({ error: "Ungültiger Chatverlauf." });
-    return;
-  }
-  if (!withinDailyLimit()) {
-    res.status(429).json({ error: "Tageslimit erreicht. Morgen geht es weiter." });
     return;
   }
 
@@ -99,14 +151,7 @@ app.post("/api/chat", async (req, res) => {
     res.end();
   } catch (error) {
     console.error(error);
-    const message =
-      error instanceof Anthropic.RateLimitError
-        ? "Claude ist gerade ausgelastet. Versuch es gleich noch einmal."
-        : error instanceof Anthropic.AuthenticationError
-          ? "Der API-Schlüssel auf dem Server ist ungültig."
-          : error instanceof Anthropic.APIError
-            ? `Fehler von der Claude API (${error.status ?? "?"}).`
-            : "Unbekannter Fehler auf dem Server.";
+    const message = errorMessage(error);
     if (!res.headersSent) {
       res.status(502).json({ error: message });
     } else {

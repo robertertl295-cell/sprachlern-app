@@ -1,4 +1,5 @@
 import type { ChatMessage } from "./storage";
+import type { Cloze, DictionaryEntry } from "./types";
 
 /** Demo-Modus: vorgefertigte Antworten, damit man die App ohne Server ansehen kann. */
 export const DEMO = process.env.EXPO_PUBLIC_DEMO === "1";
@@ -28,4 +29,55 @@ export async function askDemoTutor(
     await new Promise((r) => setTimeout(r, 25));
   }
   return answer;
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export async function demoCloze(): Promise<Cloze> {
+  await wait(600);
+  return {
+    title: "Bestellung im Café",
+    situation: "Du bestellst in einem Pariser Café Frühstück.",
+    lines: [
+      { speaker: "Serveur", text: "Bonjour ! Vous désirez ?" },
+      { speaker: "Toi", text: "Je voudrais ___ café, s'il vous plaît." },
+      { speaker: "Toi", text: "Et ___ croissant aussi." },
+      { speaker: "Serveur", text: "Vous voulez ___ eau ?" },
+      { speaker: "Toi", text: "Oui, et je prends ___ tarte aux pommes." },
+      { speaker: "Toi", text: "L'addition, s'il vous ___ !" },
+    ],
+    answers: ["un", "un", "de l'", "de la", "plaît"],
+    distractors: ["du", "une"],
+    tip: "„de la“ steht vor weiblichen, „du“ vor männlichen Wörtern, „de l'“ vor Vokal.",
+  };
+}
+
+export async function demoEntry(word: string): Promise<DictionaryEntry> {
+  await wait(500);
+  return {
+    query: word,
+    french: "manger",
+    german: "essen",
+    wordType: "Verb",
+    gender: "",
+    pronunciation: "mã-SCHE",
+    examples: [
+      { french: "Je mange une pomme.", german: "Ich esse einen Apfel." },
+      { french: "Nous mangeons au restaurant.", german: "Wir essen im Restaurant." },
+    ],
+    present: [
+      { pronoun: "je", form: "mange" },
+      { pronoun: "tu", form: "manges" },
+      { pronoun: "il/elle", form: "mange" },
+      { pronoun: "nous", form: "mangeons" },
+      { pronoun: "vous", form: "mangez" },
+      { pronoun: "ils/elles", form: "mangent" },
+    ],
+    pastParticiple: "j'ai mangé",
+    wordFamily: [
+      { french: "immangeable", german: "ungenießbar" },
+      { french: "la mangeoire", german: "die Futterkrippe" },
+    ],
+    note: "Vorschau: Hier steht immer dieser Beispiel-Eintrag. „nous mangeons“ behält das e, damit das g weich bleibt.",
+  };
 }
